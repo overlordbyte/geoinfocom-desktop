@@ -45,14 +45,10 @@ ishga tushadi. Internet bo'lmasa hech narsa qilmaydi va keyinroq yana urinadi.
 
 Yangi versiya chiqarish (dasturchilar uchun):
 
-```sh
-# Cargo.toml dagi versiyani oshiring, masalan 1.0.1
-git commit -am "1.0.1"
-git tag v1.0.1
-git push origin main v1.0.1
-```
+1. `Cargo.toml` dagi versiyani oshiring (masalan `1.0.1`) va `main` ga yuklang.
+2. GitHub'da **Actions → Release → Run workflow** ni bosing (yoki `v1.0.1` tegini yuklang).
 
-GitHub Actions exe ni yig'adi va relizga joylaydi; ishlab turgan barcha kompyuterlar
+GitHub Actions exe ni yig'adi va `v1.0.1` relizini chiqaradi; ishlab turgan barcha kompyuterlar
 bir necha soat ichida o'zi yangilanadi.
 
 ## Manbadan yig'ish
