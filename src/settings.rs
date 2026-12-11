@@ -14,7 +14,6 @@ pub fn app_dir() -> PathBuf {
 /// User choices from the tray menu, plus what we need to put the old wallpaper back.
 #[derive(Clone, Debug)]
 pub struct Settings {
-    pub garland: bool,
     pub taskbar: bool,
     pub aurora: bool,
     pub autostart: bool,
@@ -31,7 +30,6 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            garland: true,
             taskbar: true,
             aurora: true,
             autostart: true,
@@ -58,7 +56,6 @@ impl Settings {
             let (k, v) = (k.trim(), v.trim());
             let b = v == "1";
             match k {
-                "garland" => s.garland = b,
                 "taskbar" => s.taskbar = b,
                 "aurora" => s.aurora = b,
                 "autostart" => s.autostart = b,
@@ -77,8 +74,7 @@ impl Settings {
     pub fn save(&self) {
         let b = |v: bool| if v { "1" } else { "0" };
         let text = format!(
-            "garland={}\ntaskbar={}\naurora={}\nautostart={}\nauto_update={}\noriginal_wallpaper={}\noriginal_style={}\noriginal_tile={}\nsaved_original={}\ninitialized={}\n",
-            b(self.garland),
+            "taskbar={}\naurora={}\nautostart={}\nauto_update={}\noriginal_wallpaper={}\noriginal_style={}\noriginal_tile={}\nsaved_original={}\ninitialized={}\n",
             b(self.taskbar),
             b(self.aurora),
             b(self.autostart),

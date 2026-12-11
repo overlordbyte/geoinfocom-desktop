@@ -39,21 +39,6 @@ pub struct Config {
 }
 
 impl Config {
-    /// The big garland across the top of the screen.
-    pub fn top(width: f32) -> Config {
-        let swags = ((width / 427.0).round() as usize).max(2);
-        Config {
-            width,
-            swags,
-            segments: 20,
-            sag: 28.0,
-            anchor_y: 8.0,
-            bulbs_per_swag: 11,
-            bulb_size: 1.0,
-            wind: 1.0,
-        }
-    }
-
     /// The small garland along the top edge of the taskbar.
     pub fn taskbar(width: f32) -> Config {
         let swags = ((width / 190.0).round() as usize).max(3);

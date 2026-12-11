@@ -5,8 +5,7 @@
 //!    It is what shows when the live layer cannot run, and on every other monitor.
 //! 2. **Live layer**: a window placed *behind the desktop icons* (inside Explorer's
 //!    wallpaper window) that redraws the aurora band about ten times a second.
-//! 3. **Top garland**: a transparent, click-through window over all apps.
-//! 4. **Taskbar strip**: snow and small lights along the top edge of the taskbar.
+//! 3. **Taskbar strip**: snow and small lights along the top edge of the taskbar.
 //!
 //! Animation pauses while a full-screen app (game, video, presentation) is in front,
 //! and the aurora pauses while a maximised window hides the desktop.
@@ -161,7 +160,6 @@ const TIMER_ID: usize = 1;
 /// The timer only wakes the loop; each layer keeps its own frame rate.
 const TICK_MS: u32 = 15;
 
-const CMD_GARLAND: usize = 10;
 const CMD_TASKBAR: usize = 11;
 const CMD_AURORA: usize = 12;
 const CMD_AUTOSTART: usize = 13;
@@ -770,7 +768,6 @@ struct App {
     scene: Scene,
     live: Option<Live>,
     live_failures: u32,
-    top: Option<(Overlay, Garland)>,
     taskbar: Option<Taskbar>,
     minute: Option<countdown::Moment>,
     wallpaper_day: u32,
@@ -805,7 +802,6 @@ impl App {
             scene,
             live: None,
             live_failures: 0,
-            top: None,
             taskbar: None,
             minute: None,
             wallpaper_day: 0,
@@ -835,7 +831,6 @@ impl App {
             self.scene = Scene::new(w, h, self.layout.countdown_bottom());
         }
         self.live = None;
-        self.top = None;
         self.taskbar = None;
         self.minute = None;
         self.wallpaper_day = 0;
@@ -846,14 +841,6 @@ impl App {
             self.live = Live::new(&self.scene);
             if self.live.is_none() {
                 self.live_failures += 1;
-            }
-        }
-        if self.settings.garland {
-            let lay = &self.layout;
-            if let Some(o) = Overlay::new(0, 0, w, lay.garland_h) {
-                let g = Garland::new(Config::top(w as f32 / lay.garland_scale));
-                o.show(true);
-                self.top = Some((o, g));
             }
         }
         if self.settings.taskbar {
@@ -957,18 +944,12 @@ impl App {
             let (fullscreen, covered) = Self::screen_state();
             if fullscreen != self.hidden {
                 self.hidden = fullscreen;
-                if let Some((o, _)) = &self.top {
-                    o.show(!fullscreen);
-                }
                 if let Some(t) = &self.taskbar {
                     t.overlay.show(!fullscreen);
                 }
             }
             self.paused = covered;
             if !fullscreen {
-                if let Some((o, _)) = &self.top {
-                    o.keep_on_top();
-                }
                 if let Some(t) = &self.taskbar {
                     t.overlay.keep_on_top();
                 }
@@ -995,9 +976,8 @@ impl App {
         // Lights: 30 frames a second while the mouse is near them, 20 in the breeze alone.
         let mut cur = POINT { x: 0, y: 0 };
         unsafe { GetCursorPos(&mut cur) };
-        let near_top = self.top.as_ref().is_some_and(|(o, _)| cur.y < o.dib.h as i32 + 30);
         let near_bar = self.taskbar.as_ref().is_some_and(|t| cur.y >= t.overlay.y - 20);
-        let fps = if near_top || near_bar { 30.0 } else { 20.0 };
+        let fps = if near_bar { 30.0 } else { 20.0 };
         let since = (now - self.last_garland).as_secs_f32();
         if since >= 1.0 / fps - 0.004 {
             self.last_garland = now;
@@ -1019,17 +999,6 @@ impl App {
     }
 
     fn draw_lights(&mut self, cur: POINT, steps: u32) {
-        if let Some((o, g)) = &mut self.top {
-            let s = self.layout.garland_scale;
-            let near = cur.y >= 0 && cur.y < o.dib.h as i32 + 30 && cur.x >= 0 && cur.x < o.dib.w as i32;
-            g.pointer(near.then(|| (cur.x as f32 / s, cur.y as f32 / s)));
-            for _ in 0..steps {
-                g.step();
-            }
-            o.pm.fill(Color::TRANSPARENT);
-            g.draw(&mut o.pm, s, 0.0);
-            o.present();
-        }
         if let Some(t) = &mut self.taskbar {
             let o = &mut t.overlay;
             let (lx, ly) = (cur.x - o.x, cur.y - o.y);
@@ -1078,7 +1047,6 @@ impl App {
             };
             AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, wide(&format!("{APP_NAME} {VERSION}")).as_ptr());
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
-            item(CMD_GARLAND, "Yuqoridagi chiroqlar", s.garland);
             item(CMD_TASKBAR, "Pastki panel bezagi", s.taskbar);
             item(CMD_AURORA, "Jonli shimol yog'dusi", s.aurora);
             AppendMenuW(menu, MF_SEPARATOR, 0, null());
@@ -1109,7 +1077,6 @@ impl App {
     fn command(&mut self, cmd: usize) {
         let s = &mut self.settings;
         match cmd {
-            CMD_GARLAND => s.garland = !s.garland,
             CMD_TASKBAR => s.taskbar = !s.taskbar,
             CMD_AURORA => s.aurora = !s.aurora,
             CMD_AUTOSTART => {
@@ -1128,7 +1095,7 @@ impl App {
             _ => return,
         }
         self.settings.save();
-        if matches!(cmd, CMD_GARLAND | CMD_TASKBAR | CMD_AURORA) {
+        if matches!(cmd, CMD_TASKBAR | CMD_AURORA) {
             self.build_layers();
         }
     }
@@ -1169,7 +1136,6 @@ impl App {
 
     fn close_layers(&mut self) {
         self.live = None;
-        self.top = None;
         self.taskbar = None;
     }
 }

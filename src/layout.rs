@@ -7,25 +7,16 @@ pub struct Layout {
     pub countdown_x: i32,
     pub countdown_y: i32,
     pub countdown_scale: f32,
-    /// Top garland: pixels per design unit and window height.
-    pub garland_scale: f32,
-    pub garland_h: u32,
 }
-
-/// Height of the top garland's window in design units (wire + swinging bulbs).
-pub const GARLAND_H: f32 = 140.0;
 
 impl Layout {
     pub fn new(w: u32, h: u32) -> Layout {
         // Same proportions as the mockup on a 1280x800 screen.
         let ui = (w as f32 / 1280.0).min(h as f32 / 800.0);
-        let garland_scale = w as f32 / 1280.0;
         Layout {
-            countdown_x: (w as f32 - (countdown::W + 60.0) * ui).round() as i32,
-            countdown_y: (92.0 * ui).max(GARLAND_H * 0.55 * garland_scale).round() as i32,
+            countdown_x: (w as f32 - (countdown::W + 50.0) * ui).round() as i32,
+            countdown_y: (70.0 * ui).round() as i32,
             countdown_scale: ui,
-            garland_scale,
-            garland_h: (GARLAND_H * garland_scale).ceil() as u32,
         }
     }
 }

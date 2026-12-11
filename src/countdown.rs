@@ -95,48 +95,58 @@ fn logo_path() -> (&'static str, &'static str) {
 const NUM_FONT: &str = "'Segoe UI Light', 'Segoe UI', 'Inter', 'DejaVu Sans', sans-serif";
 const UI_FONT: &str = "'Segoe UI', 'Inter', 'DejaVu Sans', sans-serif";
 
-/// The widget as an SVG document (470 x 400 design units).
+/// Approximate advance of one digit of the big number, in design units.
+const DIGIT_W: f32 = 84.0;
+
+/// The widget as an SVG document (470 x 400 design units): a dark glass card, so the
+/// text stays readable over the aurora and the mountains.
 pub fn svg(m: &Moment) -> String {
     let (vb, logo_d) = logo_path();
     let gold = "#ffd166";
     let mut s = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 <defs>
-  <linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#bff5e6"/><stop offset="1" stop-color="#2bb59a"/>
+  <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0d2238" stop-opacity=".80"/><stop offset="1" stop-color="#050d1a" stop-opacity=".88"/>
   </linearGradient>
-  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
-  <filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+  </linearGradient>
+  <linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e6fbf5"/><stop offset="1" stop-color="#9eead6"/>
+  </linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
 </defs>
+<rect x="16" y="22" width="440" height="368" rx="30" fill="#000814" opacity=".55" filter="url(#shadow)"/>
+<rect x="12.5" y="14.5" width="445" height="371" rx="28" fill="url(#card)" stroke="url(#edge)"/>
+<path d="M40 15 Q60 2 84 9 Q100 -1 122 8 Q138 1 156 10 Q170 15 180 15 Z" fill="#f4f9ff"/>
+<path d="M300 15 Q318 4 338 10 Q356 1 378 9 Q396 4 412 12 Q420 15 428 15 Z" fill="#f4f9ff" opacity=".9"/>
 "##
     );
     match m {
         Moment::Countdown { days, hours, minutes, .. } => {
-            let days = format!("{days:02}");
+            let digits = days.to_string();
+            let kun_x = 42.0 + digits.len() as f32 * DIGIT_W + 12.0;
             s += &format!(
-                r##"<text x="12" y="52" font-family="Great Vibes" font-size="56" fill="{gold}" filter="url(#soft)" opacity=".45">Yangi yilgacha</text>
-<text x="12" y="52" font-family="Great Vibes" font-size="56" fill="{gold}">Yangi yilgacha</text>
-<text x="0" y="234" font-family="{NUM_FONT}" font-weight="200" font-size="190" letter-spacing="-6" fill="#2bb59a" filter="url(#glow)" opacity=".45">{days}</text>
-<text x="0" y="234" font-family="{NUM_FONT}" font-weight="200" font-size="190" letter-spacing="-6" fill="url(#num)">{days}</text>
-<path d="M-4 96 Q4 74 26 80 Q38 68 58 78 Q72 70 88 80 Q96 88 108 82 Q124 68 144 78 Q160 70 176 80 Q192 72 206 82 Q218 88 216 96 Q192 102 162 98 Q142 104 112 99 Q88 104 62 99 Q32 104 -4 96z" fill="#f4f9ff"/>
-<circle cx="32" cy="101" r="3" fill="#f4f9ff"/><circle cx="132" cy="103" r="2.5" fill="#f4f9ff"/><circle cx="188" cy="101" r="2" fill="#f4f9ff"/>
-<path d="M226 104v26M213 117h26M217 108l18 18M235 108l-18 18" stroke="{gold}" stroke-width="1.6" stroke-linecap="round"/>
-<text x="250" y="178" font-family="{UI_FONT}" font-weight="600" font-size="26" letter-spacing="10" fill="#ffffff">KUN</text>
-<rect x="250.5" y="196.5" width="86" height="31" rx="15.5" fill="none" stroke="#7ee8cf" stroke-opacity=".4"/>
-<text x="293.5" y="217" text-anchor="middle" font-family="{UI_FONT}" font-size="15" fill="#bfe9de">{hours:02} soat</text>
-<rect x="346.5" y="196.5" width="104" height="31" rx="15.5" fill="none" stroke="#7ee8cf" stroke-opacity=".4"/>
-<text x="398.5" y="217" text-anchor="middle" font-family="{UI_FONT}" font-size="15" fill="#bfe9de">{minutes:02} daqiqa</text>
-<text x="450" y="300" text-anchor="end" font-family="Great Vibes" font-size="48" fill="{gold}" filter="url(#soft)" opacity=".45">qoldi</text>
-<text x="450" y="300" text-anchor="end" font-family="Great Vibes" font-size="48" fill="{gold}">qoldi</text>
+                r##"<text x="42" y="84" font-family="Great Vibes" font-size="50" fill="{gold}">Yangi yilgacha</text>
+<path d="M412 52v22M401 63h22M404.5 55.5l15 15M419.5 55.5l-15 15" stroke="{gold}" stroke-width="1.6" stroke-linecap="round"/>
+<text x="38" y="232" font-family="{NUM_FONT}" font-weight="300" font-size="150" letter-spacing="-4" fill="#5fe0c0" filter="url(#glow)" opacity=".35">{digits}</text>
+<text x="38" y="232" font-family="{NUM_FONT}" font-weight="300" font-size="150" letter-spacing="-4" fill="url(#num)">{digits}</text>
+<text x="{kun_x}" y="232" font-family="{UI_FONT}" font-weight="600" font-size="26" letter-spacing="8" fill="#ffffff">KUN</text>
+<rect x="42" y="256" width="100" height="34" rx="17" fill="#ffffff" fill-opacity=".08" stroke="#7ee8cf" stroke-opacity=".35"/>
+<text x="92" y="279" text-anchor="middle" font-family="{UI_FONT}" font-size="16" fill="#e2f7f1">{hours:02} soat</text>
+<rect x="152" y="256" width="118" height="34" rx="17" fill="#ffffff" fill-opacity=".08" stroke="#7ee8cf" stroke-opacity=".35"/>
+<text x="211" y="279" text-anchor="middle" font-family="{UI_FONT}" font-size="16" fill="#e2f7f1">{minutes:02} daqiqa</text>
+<text x="428" y="290" text-anchor="end" font-family="Great Vibes" font-size="48" fill="{gold}">qoldi</text>
 "##
             );
         }
         Moment::Celebrate { year } => {
             s += &format!(
-                r##"<text x="235" y="120" text-anchor="middle" font-family="Great Vibes" font-size="72" fill="{gold}" filter="url(#soft)" opacity=".5">Yangi yil muborak!</text>
-<text x="235" y="120" text-anchor="middle" font-family="Great Vibes" font-size="72" fill="{gold}">Yangi yil muborak!</text>
-<text x="235" y="270" text-anchor="middle" font-family="{NUM_FONT}" font-weight="200" font-size="150" fill="#2bb59a" filter="url(#glow)" opacity=".45">{year}</text>
-<text x="235" y="270" text-anchor="middle" font-family="{NUM_FONT}" font-weight="200" font-size="150" fill="url(#num)">{year}</text>
+                r##"<text x="235" y="96" text-anchor="middle" font-family="Great Vibes" font-size="60" fill="{gold}">Yangi yil muborak!</text>
+<text x="235" y="262" text-anchor="middle" font-family="{NUM_FONT}" font-weight="300" font-size="140" fill="#5fe0c0" filter="url(#glow)" opacity=".35">{year}</text>
+<text x="235" y="262" text-anchor="middle" font-family="{NUM_FONT}" font-weight="300" font-size="140" fill="url(#num)">{year}</text>
 "##
             );
         }
@@ -144,12 +154,12 @@ pub fn svg(m: &Moment) -> String {
     let year = match m {
         Moment::Countdown { year, .. } | Moment::Celebrate { year } => *year,
     };
-    // Signature pill, right-aligned.
+    // Signature row at the bottom of the card.
     s += &format!(
-        r##"<rect x="186.5" y="330.5" width="243" height="55" rx="27.5" fill="#06101f" fill-opacity=".45" stroke="{gold}" stroke-opacity=".35"/>
-<svg x="200" y="339" width="34" height="38" viewBox="{vb}"><path fill="#1B8AEE" fill-rule="evenodd" d="{logo_d}"/></svg>
-<text x="246" y="356" font-family="{UI_FONT}" font-weight="600" font-size="13" letter-spacing="4" fill="#ffffff">GEOINFOCOM</text>
-<text x="246" y="374" font-family="{UI_FONT}" font-size="12" fill="#bfe9de">{year} · yangi marralar sari</text>
+        r##"<line x1="42" y1="314.5" x2="428" y2="314.5" stroke="#ffffff" stroke-opacity=".12"/>
+<svg x="42" y="327" width="30" height="34" viewBox="{vb}"><path fill="#1B8AEE" fill-rule="evenodd" d="{logo_d}"/></svg>
+<text x="84" y="343" font-family="{UI_FONT}" font-weight="600" font-size="13" letter-spacing="4" fill="#ffffff">GEOINFOCOM</text>
+<text x="84" y="361" font-family="{UI_FONT}" font-size="12" fill="#a9d8cc">{year} · yangi marralar sari</text>
 </svg>"##
     );
     s

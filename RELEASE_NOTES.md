@@ -1,10 +1,7 @@
-**Yuklab oling:** `geoinfocom-desktop.exe` va ikki marta bosing. O'rnatish shart emas.
+**Yuklab oling:** `geoinfocom-desktop.exe` va ikki marta bosing. Oldingi versiya o'rnatilgan bo'lsa, u o'zi yangilanadi.
 
-- Shimol yog'dusi sekin harakatlanadigan qishki manzara (ish stoli belgilarining orqasida)
-- O'ng tomonda "Yangi yilgacha … qoldi" va Geoinfocom imzosi
-- Yuqorida shabadada tebranadigan, sichqoncha tegsa qimirlaydigan chiroqlar
-- Pastki panel ustida qor va kichik chiroqlar
-- Sozlamalar pastki o'ng burchakdagi belgida; chiqqanda eski fon qaytadi
-- Yangi versiya chiqsa, internet bo'lganda o'zi yangilanadi
+**1.0.1 da nima o'zgardi**
+- Ekran tepasidagi katta chiroqlar olib tashlandi; pastki paneldagi chiroqlar qoldi.
+- "Yangi yilgacha … qoldi" endi to'q shishasimon kartochkada: fon bilan aralashmaydi, o'qish oson.
 
 Windows "Windows protected your PC" desa: **More info → Run anyway**.

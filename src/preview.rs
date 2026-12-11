@@ -32,13 +32,6 @@ pub fn run(out: &str, w: u32, h: u32) -> Result<(), String> {
     let widget = countdown::render(&countdown::moment(now), lay.countdown_scale);
     render::blit(&mut frame, &widget, lay.countdown_x, lay.countdown_y, 1.0);
 
-    // Top garland after it has settled for a few seconds in the breeze.
-    let mut g = Garland::new(Config::top(w as f32 / lay.garland_scale));
-    for _ in 0..150 {
-        g.step();
-    }
-    g.draw(&mut frame, lay.garland_scale, 0.0);
-
     // A dark taskbar with snow and lights.
     let tb_h = (48.0 * (h as f32 / 1080.0).max(1.0)).round() as u32;
     let tb_top = h - tb_h;
@@ -74,14 +67,14 @@ pub fn bench(w: u32, h: u32) {
         scene.draw_band(i as f32 * 0.1, &mut band);
     }
     println!("aurora band {bw}x{bh}: {:?}/frame", t0.elapsed() / 30);
-    let mut g = Garland::new(Config::top(w as f32 / lay.garland_scale));
-    let mut pm = Pixmap::new(w, lay.garland_h).unwrap();
+    let mut g = Garland::new(Config::taskbar(w as f32));
+    let mut pm = Pixmap::new(w, 30).unwrap();
     let t0 = Instant::now();
     for _ in 0..30 {
         g.step();
         g.step();
         pm.fill(resvg::tiny_skia::Color::TRANSPARENT);
-        g.draw(&mut pm, lay.garland_scale, 0.0);
+        g.draw(&mut pm, 1.0, 0.0);
     }
-    println!("garland {w}x{}: {:?}/frame", lay.garland_h, t0.elapsed() / 30);
+    println!("taskbar lights {w}x30: {:?}/frame", t0.elapsed() / 30);
 }

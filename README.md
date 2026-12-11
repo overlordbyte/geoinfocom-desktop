@@ -1,7 +1,7 @@
 # Geoinfocom Desktop
 
 Windows uchun Yangi yil ish stoli: shimol yog'dusi sekin harakatlanadigan qishki manzara,
-"Yangi yilgacha … qoldi" sanog'i, shabadada tebranadigan chiroqlar va pastki panel bezagi.
+"Yangi yilgacha … qoldi" sanog'i va pastki panelda shabadada tebranadigan chiroqlar.
 
 ![Ko'rinish](docs/preview.png)
 
@@ -20,9 +20,8 @@ ishga tushadi. Administrator huquqi kerak emas. Windows 10 va 11 da ishlaydi.
 | --- | --- |
 | Fon | Tog'lar, muzlagan ko'l, archa, kiyiklar, oy va Qorbobo chanasi. |
 | Shimol yog'dusi | Ish stoli belgilarining orqasida sekin to'lqinlanadi (sekundiga ~10 kadr, faqat yuqori qism qayta chiziladi). |
-| Sanoq | O'ng tomonda: "Yangi yilgacha N KUN qoldi", soat va daqiqa, ostida Geoinfocom imzosi. 1-yanvar kuni tabrik ko'rinadi. |
-| Chiroqlar | Ekran tepasida, barcha oynalar ustida. Shabadada tebranadi, sichqoncha tegsa haqiqiy fizika bilan qimirlaydi. Bosishlarga xalaqit bermaydi. |
-| Pastki panel | Panel ustida qor qatlami va kichik chiroqlar. |
+| Sanoq | O'ng tomonda, to'q shishasimon kartochkada: "Yangi yilgacha N KUN qoldi", soat va daqiqa, ostida Geoinfocom imzosi. 1-yanvar kuni tabrik ko'rinadi. |
+| Pastki panel | Panel ustida qor qatlami va kichik chiroqlar: shabadada tebranadi, sichqoncha tegsa qimirlaydi, bosishlarga xalaqit bermaydi. |
 
 O'yin, video yoki taqdimot to'liq ekranda ochilganda bezaklar yashirinadi va animatsiya
 to'xtaydi; oyna kattalashtirilib ish stoli ko'rinmay qolganda ham aurora to'xtaydi.
@@ -31,7 +30,7 @@ to'xtaydi; oyna kattalashtirilib ish stoli ko'rinmay qolganda ham aurora to'xtay
 
 Pastki o'ng burchakdagi (tray) belgini bosing:
 
-- Yuqoridagi chiroqlar, pastki panel bezagi, jonli shimol yog'dusi: yoqish/o'chirish
+- Pastki panel bezagi, jonli shimol yog'dusi: yoqish/o'chirish
 - Windows bilan birga ishga tushsin
 - Avtomatik yangilansin / Yangilanishni tekshirish
 - **Chiqish**: bezaklar yopiladi va avvalgi fon rasmi qaytariladi
