@@ -37,15 +37,14 @@ jobs:
             Start-Sleep -Seconds 2
           }
           (New-Object -ComObject Shell.Application).MinimizeAll()
-          Test-Layer "everything" "garland=1`ntaskbar=1`naurora=1"
-          Test-Layer "aurora only" "garland=0`ntaskbar=0`naurora=1"
-          Test-Layer "top lights only" "garland=1`ntaskbar=0`naurora=0"
-          Test-Layer "taskbar only" "garland=0`ntaskbar=1`naurora=0"
-          Test-Layer "nothing animated" "garland=0`ntaskbar=0`naurora=0"
+          Test-Layer "everything" "taskbar=1`naurora=1"
+          Test-Layer "aurora only" "taskbar=0`naurora=1"
+          Test-Layer "taskbar only" "taskbar=1`naurora=0"
+          Test-Layer "nothing animated" "taskbar=0`naurora=0"
       - name: Run on the desktop and take a screenshot
         shell: pwsh
         run: |
-          "garland=1`ntaskbar=1`naurora=1`ninitialized=1" | Out-File -Encoding ascii "$env:LOCALAPPDATA\GeoinfocomDesktop\settings.ini"
+          "taskbar=1`naurora=1`ninitialized=1" | Out-File -Encoding ascii "$env:LOCALAPPDATA\GeoinfocomDesktop\settings.ini"
           Start-Process target\release\geoinfocom-desktop.exe
           (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Sleep -Seconds 15

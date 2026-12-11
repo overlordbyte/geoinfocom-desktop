@@ -20,7 +20,7 @@ ishga tushadi. Administrator huquqi kerak emas. Windows 10 va 11 da ishlaydi.
 | --- | --- |
 | Fon | Tog'lar, muzlagan ko'l, archa, kiyiklar, oy va Qorbobo chanasi. |
 | Shimol yog'dusi | Ish stoli belgilarining orqasida sekin to'lqinlanadi (sekundiga ~10 kadr, faqat yuqori qism qayta chiziladi). |
-| Sanoq | O'ng tomonda, to'q shishasimon kartochkada: "Yangi yilgacha N KUN qoldi", soat va daqiqa, ostida Geoinfocom imzosi. 1-yanvar kuni tabrik ko'rinadi. |
+| Sanoq | O'ng tomonda, oltin hoshiyali bayramona kartochkada (qizil "flip-soat" raqamlari): "Yangi yilgacha N KUN qoldi", soat va daqiqa, ostida Geoinfocom imzosi. 1-yanvar kuni tabrik ko'rinadi. |
 | Pastki panel | Panel ustida qor qatlami va kichik chiroqlar: shabadada tebranadi, sichqoncha tegsa qimirlaydi, bosishlarga xalaqit bermaydi. |
 
 O'yin, video yoki taqdimot to'liq ekranda ochilganda bezaklar yashirinadi va animatsiya
