@@ -24,7 +24,7 @@ jobs:
         run: |
           $dir = "$env:LOCALAPPDATA\GeoinfocomDesktop"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          function Measure([string]$name, [string]$cfg) {
+          function Test-Layer([string]$name, [string]$cfg) {
             "$cfg`ninitialized=1`nautostart=0`nauto_update=0" | Out-File -Encoding ascii "$dir\settings.ini"
             Start-Process target\release\geoinfocom-desktop.exe
             Start-Sleep -Seconds 12
@@ -37,11 +37,11 @@ jobs:
             Start-Sleep -Seconds 2
           }
           (New-Object -ComObject Shell.Application).MinimizeAll()
-          Measure "everything" "garland=1`ntaskbar=1`naurora=1"
-          Measure "aurora only" "garland=0`ntaskbar=0`naurora=1"
-          Measure "top lights only" "garland=1`ntaskbar=0`naurora=0"
-          Measure "taskbar only" "garland=0`ntaskbar=1`naurora=0"
-          Measure "nothing animated" "garland=0`ntaskbar=0`naurora=0"
+          Test-Layer "everything" "garland=1`ntaskbar=1`naurora=1"
+          Test-Layer "aurora only" "garland=0`ntaskbar=0`naurora=1"
+          Test-Layer "top lights only" "garland=1`ntaskbar=0`naurora=0"
+          Test-Layer "taskbar only" "garland=0`ntaskbar=1`naurora=0"
+          Test-Layer "nothing animated" "garland=0`ntaskbar=0`naurora=0"
       - name: Run on the desktop and take a screenshot
         shell: pwsh
         run: |
