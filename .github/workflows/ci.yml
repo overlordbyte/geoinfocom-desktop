@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --release
+      - name: Build
+        run: cargo build --release
+      - name: Preview frame
+        run: |
+          Start-Process -Wait target\release\geoinfocom-desktop.exe -ArgumentList '--preview','preview.png','1920x1080'
+      - name: Run on the desktop and take a screenshot
+        shell: pwsh
+        run: |
+          Start-Process target\release\geoinfocom-desktop.exe
+          Start-Sleep -Seconds 25
+          Get-Process geoinfocom-desktop | Format-Table Id, Path, CPU, WorkingSet64
+          Get-Content "$env:LOCALAPPDATA\GeoinfocomDesktop\settings.ini"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\desktop.png")
+          Stop-Process -Name geoinfocom-desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geoinfocom-desktop
+          path: |
+            target/release/geoinfocom-desktop.exe
+            preview.png
+            desktop.png
