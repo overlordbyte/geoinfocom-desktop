@@ -23,8 +23,13 @@ jobs:
         shell: pwsh
         run: |
           Start-Process target\release\geoinfocom-desktop.exe
-          Start-Sleep -Seconds 25
-          Get-Process geoinfocom-desktop | Format-Table Id, Path, CPU, WorkingSet64
+          Start-Sleep -Seconds 20
+          $p = Get-Process geoinfocom-desktop
+          $c0 = $p.CPU
+          Start-Sleep -Seconds 30
+          $p.Refresh()
+          "Steady CPU over 30 s: {0:N1}% of one core, memory {1:N0} MB" -f ((($p.CPU - $c0) / 30) * 100), ($p.WorkingSet64 / 1MB)
+          $p | Format-Table Id, Path, CPU, WorkingSet64
           Get-Content "$env:LOCALAPPDATA\GeoinfocomDesktop\settings.ini"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -32,6 +37,12 @@ jobs:
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD\desktop.png")
+          # A small JPEG copy in the log, for reviewers without artifact access.
+          $small = New-Object System.Drawing.Bitmap $bmp, 960, ([int](960 * $b.Height / $b.Width))
+          $small.Save("$PWD\desktop-small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          "SCREENSHOT-BEGIN"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\desktop-small.jpg"))
+          "SCREENSHOT-END"
           Stop-Process -Name geoinfocom-desktop
       - uses: actions/upload-artifact@v4
         with:

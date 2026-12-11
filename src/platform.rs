@@ -158,7 +158,8 @@ const BLEND: BLENDFUNCTION = BLENDFUNCTION {
 const WM_TRAY: u32 = WM_APP + 1;
 const WM_UPDATE_READY: u32 = WM_APP + 2;
 const TIMER_ID: usize = 1;
-const TICK_MS: u32 = 33;
+/// The timer only wakes the loop; each layer keeps its own frame rate.
+const TICK_MS: u32 = 15;
 
 const CMD_GARLAND: usize = 10;
 const CMD_TASKBAR: usize = 11;
@@ -775,9 +776,10 @@ struct App {
     wallpaper_day: u32,
     wallpaper_flip: bool,
     started: Instant,
-    last_tick: Instant,
+    last_check: Instant,
+    last_garland: Instant,
+    last_aurora: Instant,
     physics_acc: f32,
-    frame: u64,
     paused: bool,
     hidden: bool,
     next_update_check: Instant,
@@ -809,9 +811,10 @@ impl App {
             wallpaper_day: 0,
             wallpaper_flip: false,
             started: now,
-            last_tick: now,
+            last_check: now,
+            last_garland: now,
+            last_aurora: now,
             physics_acc: 0.0,
-            frame: 0,
             paused: false,
             hidden: false,
             next_update_check: now + Duration::from_secs(30),
@@ -947,11 +950,10 @@ impl App {
 
     fn tick(&mut self) {
         let now = Instant::now();
-        let dt = (now - self.last_tick).as_secs_f32().min(0.25);
-        self.last_tick = now;
-        self.frame += 1;
 
-        if self.frame % 15 == 0 {
+        // Housekeeping twice a second.
+        if now - self.last_check >= Duration::from_millis(500) {
+            self.last_check = now;
             let (fullscreen, covered) = Self::screen_state();
             if fullscreen != self.hidden {
                 self.hidden = fullscreen;
@@ -980,24 +982,43 @@ impl App {
                     return;
                 }
             }
-        }
-
-        if self.settings.auto_update && now >= self.next_update_check {
-            self.next_update_check = now + Duration::from_secs(6 * 3600);
-            self.start_update_check(false);
+            if self.settings.auto_update && now >= self.next_update_check {
+                self.next_update_check = now + Duration::from_secs(6 * 3600);
+                self.start_update_check(false);
+            }
         }
 
         if self.hidden {
             return;
         }
 
-        // Physics runs at a fixed 60 steps per second, whatever the frame rate.
-        self.physics_acc += dt * 60.0;
-        let steps = (self.physics_acc as u32).min(6);
-        self.physics_acc -= steps as f32;
-
+        // Lights: 30 frames a second while the mouse is near them, 20 in the breeze alone.
         let mut cur = POINT { x: 0, y: 0 };
         unsafe { GetCursorPos(&mut cur) };
+        let near_top = self.top.as_ref().is_some_and(|(o, _)| cur.y < o.dib.h as i32 + 30);
+        let near_bar = self.taskbar.as_ref().is_some_and(|t| cur.y >= t.overlay.y - 20);
+        let fps = if near_top || near_bar { 30.0 } else { 20.0 };
+        let since = (now - self.last_garland).as_secs_f32();
+        if since >= 1.0 / fps - 0.004 {
+            self.last_garland = now;
+            // Physics runs at a fixed 60 steps per second, whatever the frame rate.
+            self.physics_acc += since.min(0.25) * 60.0;
+            let steps = (self.physics_acc as u32).min(15);
+            self.physics_acc -= steps as f32;
+            self.draw_lights(cur, steps);
+        }
+
+        // The aurora moves slowly: eight frames a second is plenty.
+        if !self.paused && now - self.last_aurora >= Duration::from_millis(121) {
+            self.last_aurora = now;
+            let t = self.started.elapsed().as_secs_f32();
+            if let Some(live) = &mut self.live {
+                live.draw(&self.scene, t);
+            }
+        }
+    }
+
+    fn draw_lights(&mut self, cur: POINT, steps: u32) {
         if let Some((o, g)) = &mut self.top {
             let s = self.layout.garland_scale;
             let near = cur.y >= 0 && cur.y < o.dib.h as i32 + 30 && cur.x >= 0 && cur.x < o.dib.w as i32;
@@ -1021,14 +1042,6 @@ impl App {
             render::blit(&mut o.pm, &t.snow, 0, 0, 1.0);
             t.garland.draw(&mut o.pm, t.scale, 0.0);
             o.present();
-        }
-
-        // The aurora moves slowly: ten frames a second is plenty.
-        if !self.paused && self.frame % 3 == 0 {
-            let t = self.started.elapsed().as_secs_f32();
-            if let Some(live) = &mut self.live {
-                live.draw(&self.scene, t);
-            }
         }
     }
 
