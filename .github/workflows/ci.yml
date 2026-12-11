@@ -58,6 +58,18 @@ jobs:
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD\desktop.png")
+          # Is the aurora moving behind the icons? Compare sample points 4 s apart.
+          Start-Sleep -Seconds 4
+          $bmp2 = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp2).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $changed = 0; $total = 0
+          for ($y = [int]($b.Height * 0.2); $y -lt [int]($b.Height * 0.5); $y += 8) {
+            for ($x = 120; $x -lt $b.Width - 20; $x += 16) {
+              $total++
+              if ($bmp.GetPixel($x, $y) -ne $bmp2.GetPixel($x, $y)) { $changed++ }
+            }
+          }
+          "Aurora: $changed of $total sample points changed in 4 s"
           # A small JPEG copy in the log, for reviewers without artifact access.
           $small = New-Object System.Drawing.Bitmap $bmp, 960, ([int](960 * $b.Height / $b.Width))
           $small.Save("$PWD\desktop-small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)

@@ -23,7 +23,7 @@ const AURORA_BASE: f32 = 520.0;
 /// Lowest design row the aurora (with its blur) can reach.
 const AURORA_BOTTOM: f32 = 560.0;
 /// Width of the reduced-resolution aurora band in pixels.
-const BAND_W: f32 = 720.0;
+const BAND_W: f32 = 512.0;
 
 /// One slow, natural sway: `keys` are values at 0%, 50% and 100%, played back and forth.
 struct Track {
