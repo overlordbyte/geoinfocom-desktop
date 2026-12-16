@@ -237,18 +237,33 @@ impl Garland {
         let px = scale * self.cfg.bulb_size;
         let mut cache = self.sprites.borrow_mut();
         if cache.as_ref().map(|(k, _)| *k) != Some(px) {
-            *cache = Some((px, COLORS.iter().map(|c| bulb_sprite(*c, px)).collect()));
+            *cache = Some((
+                px,
+                COLORS
+                    .iter()
+                    .map(|c| bulb_sprite(*c, px, true))
+                    .chain(COLORS.iter().map(|c| bulb_sprite(*c, px, false)))
+                    .collect(),
+            ));
         }
         let sprites = &cache.as_ref().unwrap().1;
         let paint = PixmapPaint { quality: FilterQuality::Bilinear, ..Default::default() };
-        for b in &self.bulbs {
+        let n = self.bulbs.len();
+        let real_t = self.t / (0.033 * 60.0);
+        for (i, b) in self.bulbs.iter().enumerate() {
             let nd = &self.nodes[b.node];
             let ts = base
                 .pre_translate(nd.x, nd.y - 2.0)
                 .pre_rotate(b.angle.to_degrees())
                 .pre_scale(1.0 / scale, 1.0 / scale)
                 .pre_translate(-SPRITE_OX * px - 1.0, -SPRITE_OY * px - 1.0);
-            pm.draw_pixmap(0, 0, sprites[b.color].as_ref(), &paint, ts, None);
+            // The unlit bulb is always there; the lit one fades in over it.
+            let level = lights::brightness(real_t, i, n);
+            pm.draw_pixmap(0, 0, sprites[COLORS.len() + b.color].as_ref(), &paint, ts, None);
+            if level > 0.02 {
+                let lit = PixmapPaint { opacity: level.min(1.0), ..paint };
+                pm.draw_pixmap(0, 0, sprites[b.color].as_ref(), &lit, ts, None);
+            }
         }
     }
 }
@@ -260,13 +275,16 @@ const SPRITE_W: f32 = 36.0;
 const SPRITE_H: f32 = 36.0;
 
 /// One bulb with its glow, cord and socket, `px` pixels per bulb unit, 1 px margin.
-fn bulb_sprite((color, glow): (u32, u32), px: f32) -> Pixmap {
+/// An unlit bulb is a darker glass with no glow.
+fn bulb_sprite((color, glow): (u32, u32), px: f32, lit: bool) -> Pixmap {
+    let color = if lit { color } else { mix(color, 0x1a2430, 0.62) };
     let w = (SPRITE_W * px).ceil() as u32 + 2;
     let h = (SPRITE_H * px).ceil() as u32 + 2;
     let mut pm = Pixmap::new(w, h).unwrap();
     let ts = Transform::from_translate(SPRITE_OX * px + 1.0, SPRITE_OY * px + 1.0).pre_scale(px, px);
     // Glow.
-    if let Some(shader) = RadialGradient::new(
+    if !lit {
+    } else if let Some(shader) = RadialGradient::new(
         Point::from_xy(0.0, 17.0),
         0.0,
         Point::from_xy(0.0, 17.0),
@@ -305,9 +323,17 @@ fn bulb_sprite((color, glow): (u32, u32), px: f32) -> Pixmap {
     let mut pb = PathBuilder::new();
     pb.push_oval(Rect::from_xywh(-3.6, 11.5, 2.4, 6.0).unwrap());
     if let Some(path) = pb.finish() {
-        pm.fill_path(&path, &paint(0xffffff, 0.45), FillRule::Winding, ts, None);
+        pm.fill_path(&path, &paint(0xffffff, if lit { 0.45 } else { 0.18 }), FillRule::Winding, ts, None);
     }
     pm
+}
+
+fn mix(a: u32, b: u32, k: f32) -> u32 {
+    let ch = |sh: u32| {
+        let (x, y) = (((a >> sh) & 0xff) as f32, ((b >> sh) & 0xff) as f32);
+        ((x + (y - x) * k).round() as u32) << sh
+    };
+    ch(16) | ch(8) | ch(0)
 }
 
 fn rgba(hex: u32, a: f32) -> Color {
@@ -319,4 +345,96 @@ fn paint(hex: u32, a: f32) -> Paint<'static> {
     p.set_color(rgba(hex, a));
     p.anti_alias = true;
     p
+}
+
+/// Light shows: the bulbs turn on and off one after another in a few patterns that take
+/// turns, with a soft fade between them.
+pub mod lights {
+    use std::f32::consts::TAU;
+
+    /// How long each pattern plays, in seconds.
+    const SHOW: f32 = 12.0;
+    /// Cross-fade between two patterns, in seconds.
+    const FADE: f32 = 1.2;
+
+    fn smooth(x: f32) -> f32 {
+        let x = x.clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    }
+
+    /// Brightness 0..1 of bulb `i` of `n` (numbered left to right) at time `t` seconds.
+    pub fn brightness(t: f32, i: usize, n: usize) -> f32 {
+        let show = (t / SHOW).floor();
+        let local = t - show * SHOW;
+        let now = pattern(show as i64, t, i, n);
+        if local < FADE {
+            let before = pattern(show as i64 - 1, t, i, n);
+            before + (now - before) * smooth(local / FADE)
+        } else {
+            now
+        }
+    }
+
+    fn pattern(which: i64, t: f32, i: usize, n: usize) -> f32 {
+        let fi = i as f32;
+        let n = n.max(1) as f32;
+        match which.rem_euclid(4) {
+            // Running lights: groups of three chase each other to the right.
+            0 => {
+                let p = (fi - t * 7.0).rem_euclid(3.0);
+                if p < 1.0 { 1.0 } else { 0.18 + 0.12 * (1.0 - (p - 1.0) / 2.0) }
+            }
+            // One after another they light up from left to right, then go out the same way.
+            1 => {
+                let cycle = 6.0;
+                let p = (t.rem_euclid(cycle) / cycle) * 2.0; // 0..2
+                let front = if p < 1.0 { p } else { p - 1.0 } * (n + 4.0) - 2.0;
+                let on = smooth(front - fi + 0.5);
+                if p < 1.0 { 0.15 + 0.85 * on } else { 1.0 - 0.85 * on }
+            }
+            // A comet with a fading tail that sweeps back and forth.
+            2 => {
+                let span = n + 6.0;
+                let period = span / 9.0;
+                let q = (t / period).rem_euclid(2.0);
+                let head = if q < 1.0 { q } else { 2.0 - q } * span - 3.0;
+                let dir = if q < 1.0 { 1.0 } else { -1.0 };
+                let behind = (head - fi) * dir;
+                let tail = if behind < 0.0 { (1.0 + behind * 1.5).max(0.0) } else { (-behind / 3.5).exp() };
+                0.15 + 0.85 * tail
+            }
+            // Odd and even bulbs take turns, with a gentle twinkle.
+            _ => {
+                let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+                let s = 0.5 + 0.5 * (t * TAU / 1.6).sin() * side;
+                let twinkle = 0.9 + 0.1 * (t * 5.3 + fi * 1.7).sin();
+                (0.15 + 0.85 * smooth(s)) * twinkle
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn stays_in_range_and_moves() {
+            let n = 60;
+            for k in 0..2000 {
+                let t = k as f32 * 0.05;
+                for i in 0..n {
+                    let b = brightness(t, i, n);
+                    assert!((0.0..=1.0).contains(&b), "t={t} i={i} b={b}");
+                }
+            }
+            // Something lights up and something is dim at the same moment in every pattern.
+            for show in 0..4 {
+                let t = show as f32 * SHOW + 5.0;
+                let v: Vec<f32> = (0..n).map(|i| brightness(t, i, n)).collect();
+                let max = v.iter().cloned().fold(0.0, f32::max);
+                let min = v.iter().cloned().fold(1.0, f32::min);
+                assert!(max > 0.8 && min < 0.4, "pattern {show}: {min}..{max}");
+            }
+        }
+    }
 }

@@ -50,6 +50,14 @@ fn main() {
         preview::bench(w, h);
         return;
     }
+    if let Some(i) = args.iter().position(|a| a == "--lights") {
+        let out = args.get(i + 1).map(String::as_str).unwrap_or("lights.png");
+        if let Err(e) = preview::lights_sheet(out) {
+            eprintln!("lights: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--version") {
         println!("{APP_NAME} {VERSION}");
         return;

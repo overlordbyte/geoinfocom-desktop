@@ -78,3 +78,25 @@ pub fn bench(w: u32, h: u32) {
     }
     println!("taskbar lights {w}x30: {:?}/frame", t0.elapsed() / 30);
 }
+
+/// `--lights out.png`: the taskbar lights at several moments, one row each, to check the
+/// light shows without a Windows desktop.
+pub fn lights_sheet(out: &str) -> Result<(), String> {
+    let (w, k) = (1200u32, 2.0f32);
+    let row = (decor::STRIP_H * k).ceil() as u32 + 8;
+    let moments = [1.5f32, 2.0, 14.0, 15.5, 17.0, 26.0, 27.0, 38.0, 38.8];
+    let mut sheet = Pixmap::new(w, row * moments.len() as u32).unwrap();
+    sheet.fill(resvg::tiny_skia::Color::from_rgba8(10, 22, 36, 255));
+    let snow = decor::render_snow(w, k);
+    for (r, &secs) in moments.iter().enumerate() {
+        let mut g = Garland::new(Config::taskbar(w as f32 / k));
+        for _ in 0..(secs * 60.0) as u32 {
+            g.step();
+        }
+        let mut strip = Pixmap::new(w, row - 8).unwrap();
+        render::blit(&mut strip, &snow, 0, 0, 1.0);
+        g.draw(&mut strip, k, 0.0);
+        render::blit(&mut sheet, &strip, 0, (r as u32 * row) as i32, 1.0);
+    }
+    sheet.save_png(out).map_err(|e| e.to_string())
+}
